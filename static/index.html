@@ -1,0 +1,292 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Sports data explorer</title>
+  <link rel="stylesheet" href="/style.css">
+  <script src="/app.js" defer></script>
+  <script src="/opportunity.js" defer></script>
+  <script src="/opponent.js" defer></script>
+  <script src="/prediction.js" defer></script>
+  <script src="/grading.js" defer></script>
+  <script src="/research.js" defer></script>
+</head>
+<body>
+  <main>
+    <header>
+      <p class="eyebrow">SPORTS DATA EXPLORER</p>
+      <h1>Find the facts.<br><span>Know the source.</span></h1>
+      <p>Explore schedules, player game logs, injuries and sportsbook props directly from the data provider.</p>
+    </header>
+    <section class="panel" aria-labelledby="search-title">
+      <h2 id="search-title">Explore data</h2>
+      <p>Choose a league and category. Requests are made only when you search.</p>
+      <form id="search-form">
+        <div class="fields">
+          <label>League<select id="league" required></select></label>
+          <label>Category<select id="dataset" required></select></label>
+          <div id="filters" class="filter-fields"></div>
+        </div>
+        <button type="submit" id="search-button">Get data</button>
+      </form>
+      <p class="note">Stats and props may require a paid subscription. Use IDs returned in player searches or schedules; IDs are specific to BALLDONTLIE. Esports injuries and props are not supported by this integration.</p>
+    </section>
+    <section class="panel results" aria-labelledby="results-title" aria-live="polite">
+      <div class="results-heading">
+        <h2 id="results-title">Results</h2>
+        <span id="status">No request yet</span>
+      </div>
+      <p id="message">Select a category to get started. No sample data is displayed.</p>
+      <div id="provenance" hidden></div>
+      <div id="records"></div>
+      <button id="next" type="button" class="secondary" hidden>Load next page</button>
+    </section>
+    <section class="panel" aria-labelledby="environment-title">
+      <h2 id="environment-title">Game environment analysis</h2>
+      <p>Enter your own projections and context for one game. All fields are optional; missing inputs remain unavailable. This analysis does not fetch or estimate projections.</p>
+      <form id="environment-form">
+        <div class="fields">
+          <label>Input source name (optional)<input name="source" maxlength="200" placeholder="e.g. sportsbook or analyst"></label>
+          <label>Source last updated (optional, ISO 8601 with timezone)<input name="source_updated_at" placeholder="2026-01-01T12:00:00Z"></label>
+        </div>
+        <div class="fields">
+          <label>Projected pace<input name="pace" type="number" min="0" step="any"></label>
+          <label>Comparable pace baseline<input name="pace_baseline" type="number" min="0" step="any"></label>
+          <label>Projected game total<input name="total" type="number" min="0" step="any"></label>
+          <label>Comparable total baseline<input name="total_baseline" type="number" min="0" step="any"></label>
+        </div>
+        <div class="fields">
+          <label>Home spread (negative = home favorite)<input name="home_spread" type="number" step="any"></label>
+          <label>Large-spread threshold (your choice, greater than zero)<input name="large_spread" type="number" min="0" step="any"></label>
+        </div>
+        <p class="note">Pace and baseline must use the same sport-specific units. Totals and spreads use points or goals. The large-spread threshold is your comparison rule, not a probability or provider projection.</p>
+        <div class="fields">
+          <label>Home wins at home<input name="home_wins" type="number" min="0" max="10000" step="1"></label>
+          <label>Home draws at home<input name="home_draws" type="number" min="0" max="10000" step="1"></label>
+          <label>Home losses at home<input name="home_losses" type="number" min="0" max="10000" step="1"></label>
+        </div>
+        <div class="fields">
+          <label>Away wins away<input name="away_wins" type="number" min="0" max="10000" step="1"></label>
+          <label>Away draws away<input name="away_draws" type="number" min="0" max="10000" step="1"></label>
+          <label>Away losses away<input name="away_losses" type="number" min="0" max="10000" step="1"></label>
+        </div>
+        <p class="note">Use records from the same period and enter zero draws when applicable. Include overtime/shootout outcomes in wins and losses according to your source.</p>
+        <div class="fields">
+          <label>Game date<input name="game_date" type="date"></label>
+          <label>Home previous game date<input name="home_previous_date" type="date"></label>
+          <label>Away previous game date<input name="away_previous_date" type="date"></label>
+        </div>
+        <p class="note">Use dates in the league's game-date convention; rest days are calendar days strictly between games.</p>
+        <button type="submit" id="environment-button">Analyze environment</button>
+      </form>
+      <div id="environment-output" aria-live="polite">
+        <p id="environment-message">No analysis yet.</p>
+        <div id="environment-provenance" class="analysis-provenance" hidden></div>
+        <div id="environment-factors"></div>
+      </div>
+    </section>
+    <section class="panel" aria-labelledby="availability-title">
+      <h2 id="availability-title">Injury and availability tracker</h2>
+      <p>Enter verified or unconfirmed reports and game observations. Saving stores these manual inputs locally, including across restarts. Data is not fetched or independently verified.</p>
+      <div class="fields">
+        <label>Saved player<select id="saved-players"><option value="">Select a saved player</option></select></label>
+        <button type="button" class="secondary" id="load-player">Load player</button>
+      </div>
+      <form id="availability-form">
+        <div class="fields">
+          <label>Player name / unique ID<input name="player" maxlength="200" required></label>
+          <label>Input source (optional)<input name="source" maxlength="200"></label>
+          <label>Source last updated (optional, ISO 8601 with timezone)<input name="source_updated_at" placeholder="2026-01-01T12:00:00Z"></label>
+        </div>
+        <p class="note">One source and timestamp apply to all inputs. For mixed sources, leave them blank and verify each report separately. Confirmation is your assessment, not a provider guarantee.</p>
+        <div id="availability-current"></div>
+        <h3>Teammates and current status</h3>
+        <div id="availability-teammates"></div>
+        <button type="button" class="secondary" id="add-teammate">Add teammate</button>
+        <h3>Historical player game observations</h3>
+        <p class="note">One row per game and teammate. Enter availability explicitly; a missing player log does not prove absence. Usage is a percentage (0–100), minutes are decimal minutes, and all production values must use the same metric and unit. Repeat a game's player metrics for each teammate being compared.</p>
+        <div class="fields">
+          <label>Production metric and unit (required if production is entered)<input name="production_label" maxlength="200" placeholder="e.g. points per game"></label>
+        </div>
+        <div id="availability-logs"></div>
+        <button type="button" class="secondary" id="add-log">Add game observation</button>
+        <p><button type="submit" id="availability-button">Save and analyze player</button></p>
+      </form>
+      <div aria-live="polite">
+        <p id="availability-message">No analysis yet.</p>
+        <div id="availability-provenance" class="analysis-provenance" hidden></div>
+        <div id="availability-results"></div>
+      </div>
+    </section>
+    <section class="panel" aria-labelledby="opportunity-title">
+      <h2 id="opportunity-title">Player opportunity analysis</h2>
+      <p>Enter your own projections and historical per-game averages. Missing values remain unavailable; no data is fetched or inferred.</p>
+      <form id="opportunity-form">
+        <div class="fields">
+          <label>Input source (optional)<input name="source" maxlength="200"></label>
+          <label>Source last updated (optional, ISO 8601 with timezone)<input name="source_updated_at" placeholder="2026-01-01T12:00:00Z"></label>
+        </div>
+        <div class="fields">
+          <label>Player role<input name="role" maxlength="200" placeholder="e.g. starter, bench, primary creator"></label>
+          <label>Role confirmation<select name="role_confirmed"><option value="">Not supplied</option><option value="confirmed">Confirmed by user</option><option value="unconfirmed">Unconfirmed</option></select></label>
+        </div>
+        <p class="note">Enter decimal minutes, usage as 0–100%, and other metrics per game. Recent and baseline averages must describe the same player, metric definitions, units and eligible games within each period. Prefer non-overlapping periods. Projections are per game.</p>
+        <div id="opportunity-fields"></div>
+        <h3>Recent production versus opportunity</h3>
+        <p class="note">Select one meaningful basis and enter production per game in the same games as the opportunity averages. Efficiency is production divided by that basis, not a standardized efficiency rating.</p>
+        <div class="fields">
+          <label>Production metric and unit<input name="production_label" maxlength="200" placeholder="e.g. points per game"></label>
+          <label>Opportunity basis<select name="efficiency_basis" id="efficiency-basis"><option value="">Not supplied</option></select></label>
+          <label>Recent production per game<input name="recent_production" type="number" min="0" step="any"></label>
+          <label>Baseline production per game<input name="baseline_production" type="number" min="0" step="any"></label>
+        </div>
+        <div class="fields">
+          <label>Recent games<input name="recent_games" type="number" min="1" max="10000" step="1"></label>
+          <label>Baseline games<input name="baseline_games" type="number" min="1" max="10000" step="1"></label>
+          <label>Your minimum games in each period<input name="min_games" type="number" min="1" max="10000" step="1"></label>
+          <label>Your unusual efficiency threshold (% increase, greater than 0)<input name="efficiency_threshold" type="number" min="0" step="any"></label>
+        </div>
+        <p class="note">The sample minimum and threshold are your chosen comparison rules, not validated statistical significance. One source and timestamp apply to all inputs; leave them blank for mixed sources.</p>
+        <button type="submit">Analyze opportunities</button>
+      </form>
+      <div aria-live="polite">
+        <p id="opportunity-message">No analysis yet.</p>
+        <div id="opportunity-provenance" class="analysis-provenance" hidden></div>
+        <div id="opportunity-results"></div>
+      </div>
+    </section>
+    <section class="panel" aria-labelledby="opponent-title">
+      <h2 id="opponent-title">Opponent matchup analysis</h2>
+      <p>Enter measured opponent and reference data yourself. Favorable and unfavorable labels are relative to your evidence, sample minimum and threshold—not predictions.</p>
+      <form id="opponent-form">
+        <div class="fields">
+          <label>Input source (optional)<input name="source" maxlength="200"></label>
+          <label>Source last updated (optional, ISO 8601 with timezone)<input name="source_updated_at" placeholder="2026-01-01T12:00:00Z"></label>
+          <label>Threshold (% relative difference, greater than 0)<input name="threshold" type="number" min="0" step="any"></label>
+          <label>Minimum sample in each group<input name="min_sample" type="number" min="1" max="10000" step="1"></label>
+        </div>
+        <p class="note">Use the same units, definitions and sample type within each comparison; define the metric, units, timeframe and sample unit in each row. Use non-overlapping opponent and reference samples when possible. A single minimum is applied to each row's own sample units. No threshold or minimum is assumed.</p>
+        <div class="fields">
+          <label>Player position<input name="position" maxlength="200"></label>
+          <label>Player role and playstyle<input name="role" maxlength="200"></label>
+          <label>Comparable-player selection criteria<input name="similar_criteria" maxlength="200"></label>
+          <label>Comparable criteria confirmation<select name="similar_confirmed"><option value="">Not supplied</option><option value="confirmed">Confirmed by user</option><option value="unconfirmed">Unconfirmed</option></select></label>
+        </div>
+        <div class="fields">
+          <label>Opponent defensive scheme / tendencies<input name="scheme_description" maxlength="200"></label>
+          <label>Scheme confirmation<select name="scheme_confirmed"><option value="">Not supplied</option><option value="confirmed">Confirmed by user</option><option value="unconfirmed">Unconfirmed</option></select></label>
+        </div>
+        <p class="note">Comparable-player and scheme classifications require user-confirmed criteria. Confirmation is not independent verification. Scheme descriptions alone do not imply a favorable matchup.</p>
+        <div id="opponent-fields"></div>
+        <p class="note">Defensive efficiency must be points/goals allowed per comparable possession or play: higher allowed is favorable to offense. For pace, higher is treated as more opportunity. For other metrics choose which direction benefits the player. These simplifications do not imply causation.</p>
+        <button type="submit">Analyze opponent</button>
+      </form>
+      <div aria-live="polite">
+        <p id="opponent-message">No analysis yet.</p>
+        <div id="opponent-provenance" class="analysis-provenance" hidden></div>
+        <div id="opponent-results"></div>
+      </div>
+    </section>
+    <section class="panel" aria-labelledby="prediction-title">
+      <h2 id="prediction-title">Statistical prediction</h2>
+      <p>One player and statistic per analysis. Provide historical outcomes and inputs known before each game, plus inputs for the next game. No missing inputs are filled automatically.</p>
+      <form id="prediction-form">
+        <div class="fields">
+          <label>Statistic and unit<input name="statistic" maxlength="200" required></label>
+          <label>Non-negative statistic<select name="nonnegative" required><option value="">Choose</option><option value="yes">Yes</option><option value="no">No</option></select></label>
+          <label>Integer-valued statistic<select name="integer" required><option value="">Choose</option><option value="yes">Yes</option><option value="no">No</option></select></label>
+          <label>Input source (optional)<input name="source" maxlength="200"></label>
+          <label>Source last updated (optional, ISO 8601 with timezone)<input name="source_updated_at" placeholder="2026-01-01T12:00:00Z"></label>
+        </div>
+        <div class="fields">
+          <label>Opportunity feature definition and units<input name="opportunity_definition" maxlength="200" required></label>
+          <label>Opponent feature definition and units<input name="opponent_definition" maxlength="200" required></label>
+          <label>Game environment feature definition and units<input name="environment_definition" maxlength="200" required></label>
+        </div>
+        <p class="note">Use the same feature definitions and units across every game. Historical feature values must be genuinely available before each game; do not enter actual minutes, post-game statistics or revised projections. The application cannot verify this. Results are conditional on your assumed future inputs and player availability.</p>
+        <label>Chronological CSV history (up to 1,000 games)
+          <textarea name="history_csv" rows="8" required spellcheck="false" placeholder="game_time,features_available_at,settled_at,actual,projected_minutes,usage_rate,opportunity,opponent,environment"></textarea>
+        </label>
+        <p class="note">Exact header above; one row per game, strictly increasing unique ISO 8601 timestamps with timezone. Each feature timestamp must be before its game; each outcome must settle after its game, before the next game and by now. The last outcome must settle before the target game. Usage rate may be blank only if omitted for every game including the target. At least 12 training, 10 validation and a later holdout of at least 6 games or 20% (whichever is larger) are needed; at least 20 out-of-sample residuals are needed for probabilities and intervals. These manually entered timestamps cannot be independently verified.</p>
+        <div class="fields">
+          <label>Target game time (ISO 8601 with timezone)<input name="game_time" required placeholder="2026-01-01T12:00:00Z"></label>
+          <label>Target features available at (ISO 8601 with timezone)<input name="features_available_at" required placeholder="2026-01-01T10:00:00Z"></label>
+          <label>Prop line<input name="line" type="number" step="any" required></label>
+          <label>Projected minutes<input name="projected_minutes" type="number" min="0" step="any" required></label>
+          <label>Projected usage rate (%) (optional)<input name="usage_rate" type="number" min="0" max="100" step="any"></label>
+          <label>Opportunity input<input name="opportunity" type="number" step="any" required></label>
+          <label>Opponent input<input name="opponent" type="number" step="any" required></label>
+          <label>Game environment input<input name="environment" type="number" step="any" required></label>
+        </div>
+        <button type="submit">Backtest and predict</button>
+      </form>
+      <div aria-live="polite">
+        <p id="prediction-message">No prediction yet.</p>
+        <div id="prediction-provenance" class="analysis-provenance" hidden></div>
+        <div id="prediction-results"></div>
+      </div>
+    </section>
+    <section class="panel" aria-labelledby="grading-title">
+      <h2 id="grading-title">Prop research grade</h2>
+      <p>The grade is not a win probability. Run all five analyses above and retrieve both player statistics and player props in this browser session. The grader re-evaluates those inputs; it cannot independently verify their identity, timing, sources or accuracy.</p>
+      <form id="grading-form">
+        <div class="fields">
+          <label>Target event name / ID<input name="event" maxlength="200" required></label>
+          <label>Prop side<select name="side" required><option value="">Choose</option><option value="over">Over</option><option value="under">Under</option></select></label>
+          <label>Decimal odds (greater than 1)<input name="decimal_odds" type="number" step="any" min="1" required></label>
+          <label>Sportsbook / market source<input name="market_source" maxlength="200" required></label>
+          <label>Market last updated (ISO 8601 with timezone)<input name="market_updated_at" required placeholder="2026-01-01T12:00:00Z"></label>
+          <label>Statistics source last updated (ISO 8601 with timezone)<input name="stats_updated_at" required placeholder="2026-01-01T12:00:00Z"></label>
+          <label>Maximum source age in hours<input name="max_age_hours" type="number" step="any" min="0" required></label>
+          <label>90% interval width tolerance in statistic units<input name="uncertainty_tolerance" type="number" step="any" min="0" required></label>
+          <label>Player-relevant opponent evidence<select name="matchup_factor" required><option value="">Choose</option><option value="position">Position</option><option value="similar">Similar players</option><option value="scheme">Scheme</option></select></label>
+        </div>
+        <p class="note">Use the same prop line already entered in the prediction module. The odds and timestamp must be for that exact line, side and event; the source timestamp for the selected statistics must be known, not the retrieval time. All analysis sources need known update timestamps within your maximum age. If a provider does not supply an update time, do not invent one. The confirmed availability status must be exactly “available” or “active”; questionable or uncertain players cannot be graded. Set the interval tolerance before inspecting outcomes and use the same rule for historical scores.</p>
+        <div class="fields">
+          <label>Same player, event, statistic, line, side, and matched provider records across all inputs?<select name="identity_confirmed" required><option value="">Choose</option><option value="yes">Yes, I verified</option><option value="no">No / uncertain</option></select></label>
+          <label>Player confirmed available to play, not questionable or unconfirmed?<select name="active_confirmed" required><option value="">Choose</option><option value="yes">Yes, I verified</option><option value="no">No / uncertain</option></select></label>
+          <label>All relevant teammate availability confirmed, with absences and restrictions reflected in projections?<select name="teammate_effects_confirmed" required><option value="">Choose</option><option value="yes">Yes, I verified</option><option value="no">No / uncertain</option></select></label>
+          <label>Historical scores use these exact rules, pre-game information and settled outcomes only?<select name="history_confirmed" required><option value="">Choose</option><option value="yes">Yes, I verified</option><option value="no">No / uncertain</option></select></label>
+        </div>
+        <label>Chronological grading backtest CSV
+          <textarea name="history_csv" rows="8" required spellcheck="false" placeholder="game_time,settled_at,prop_id,result,data_quality,role_stability,matchup_quality,opportunity_consistency,projection_uncertainty,market_value"></textarea>
+        </label>
+        <p class="note">For each listed teammate, use the confirmed status available, active, out, unavailable or inactive; uncertain statuses prevent grading. Exact CSV header above. Use unique prop IDs, timezone-qualified game and settlement times, win/loss/push, and six scores from 0 to 100. At least 40 selection and 40 later holdout non-push props, each with 10 wins and 10 losses, and 20 distinct game-start groups per period are required. The holdout must pass the documented bootstrap checks or no grade is issued. Outcomes settled after the analysis time are invalid.</p>
+        <button type="submit">Validate weights and grade</button>
+      </form>
+      <div aria-live="polite">
+        <p id="grading-message">No grade yet.</p>
+        <div id="grading-results"></div>
+      </div>
+    </section>
+    <section class="panel" aria-labelledby="research-title">
+      <h2 id="research-title">AI research assistant</h2>
+      <p>NBA only. The assistant retrieves the selected quote from BALLDONTLIE and The Odds API and requires matching player, game, sportsbook, side, line and price. Other phase inputs remain user-supplied and unverified. Run the availability and prediction analyses first; run the remaining phases for a more complete report.</p>
+      <button type="button" class="secondary" id="research-events-button">List upcoming NBA events</button>
+      <p id="research-events-message">Event list not loaded.</p>
+      <form id="research-form">
+        <div class="fields">
+          <label>BALLDONTLIE game ID<input name="game_id" inputmode="numeric" required></label>
+          <label>BALLDONTLIE player ID<input name="player_id" inputmode="numeric" required></label>
+          <label>BALLDONTLIE game date<input name="game_date" type="date" required></label>
+          <label>The Odds API event<select name="odds_event_id" id="research-event" required><option value="">Load and choose an event</option></select></label>
+          <label>Sportsbook<select name="book" required><option value="">Choose</option><option value="draftkings">DraftKings</option><option value="betmgm">BetMGM</option><option value="betrivers">BetRivers</option></select></label>
+          <label>Prop side<select name="side" required><option value="">Choose</option><option value="over">Over</option><option value="under">Under</option></select></label>
+          <label>Maximum quote age (seconds, 1–3600)<input name="max_age_seconds" type="number" min="1" max="3600" step="1" value="120" required></label>
+          <label>Relevant matchup evidence<select name="matchup_factor" required><option value="none">None</option><option value="position">Position</option><option value="similar">Similar players</option><option value="scheme">Scheme</option></select></label>
+          <label>Selected matchup metric and favorable direction match this prop statistic?<select name="matchup_confirmed" required><option value="">Choose</option><option value="yes">Yes, I checked</option><option value="no">No / uncertain</option></select></label>
+          <label>All supplied phases describe this player, event and prop?<select name="identity_confirmed" required><option value="">Choose</option><option value="yes">Yes, I checked</option><option value="no">No / uncertain</option></select></label>
+        </div>
+        <p class="note">The availability player field must be the full player name; the prediction statistic must be exactly points, rebounds, assists, threes, steals or blocks. The prediction's game time and line must match both sources. A quote mismatch, missing timestamp, expired quote, missing model or provider error prevents the report. Provider agreement is not a guarantee: both may use the same underlying sportsbook feed. API requests may consume paid quota.</p>
+        <button type="submit">Corroborate and analyze</button>
+      </form>
+      <div aria-live="polite">
+        <p id="research-message">No assistant report yet.</p>
+        <div id="research-results"></div>
+      </div>
+    </section>
+    <footer>Data may be delayed or incomplete. Verify odds with the sportsbook before acting. Not betting advice.</footer>
+  </main>
+</body>
+</html>

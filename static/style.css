@@ -1,0 +1,31 @@
+:root { color-scheme: dark; font-family: system-ui, sans-serif; background: #10191c; color: #e8f1ee; }
+* { box-sizing: border-box; }
+body { margin: 0; background: radial-gradient(ellipse at top right, #23483c, transparent 48%), #10191c; }
+main { max-width: 1080px; margin: auto; padding: 3rem 1.5rem; }
+header { max-width: 760px; padding: 1.5rem 0 2.5rem; }
+.eyebrow { color: #a4e7bf; font-size: .75rem; font-weight: 700; letter-spacing: .18em; }
+h1 { font-size: clamp(2.6rem, 6vw, 4.8rem); line-height: 1.03; letter-spacing: -.05em; margin: 1rem 0; }
+h1 span { color: #a4e7bf; }
+header p:not(.eyebrow), .panel > p, footer { color: #adc0b9; line-height: 1.6; }
+.panel { background: #182724; border: 1px solid #385347; border-radius: 14px; padding: 1.5rem; margin-bottom: 1rem; }
+h2 { font-size: 1.15rem; margin: 0; }
+.fields, .filter-fields { display: flex; flex-wrap: wrap; gap: 1rem; }
+.fields { align-items: end; margin: 1.25rem 0; }
+label { display: grid; gap: .45rem; color: #d3e2da; font-size: .85rem; flex: 1 1 180px; }
+input, select, textarea, button { font: inherit; border-radius: 7px; padding: .7rem .8rem; }
+input, select, textarea { width: 100%; color: #eef7f1; background: #101c19; border: 1px solid #4d675a; }
+button { background: #a4e7bf; color: #10251b; font-weight: 700; border: 0; cursor: pointer; }
+button:disabled { opacity: .5; cursor: wait; }
+button.secondary { margin-top: 1rem; background: #d3e2da; }
+.entry { border: 1px solid #385347; border-radius: 7px; padding: .75rem; margin-top: .75rem; }
+.entry .fields { margin: .25rem 0; }
+.flag { color: #ffcd8b; }
+.note { font-size: .82rem; margin-bottom: 0; }
+.results-heading { display: flex; justify-content: space-between; gap: 1rem; align-items: center; }
+#status { color: #a4e7bf; font-size: .8rem; text-align: right; }
+#provenance, .analysis-provenance { font-size: .8rem; color: #d3e2da; background: #253b31; border-radius: 6px; padding: .8rem; overflow-wrap: anywhere; }
+.record { border-top: 1px solid #385347; margin-top: 1rem; padding-top: 1rem; }
+.record h3 { margin: 0; font-size: 1rem; }
+.record-source { color: #a4e7bf; font-size: .8rem; }
+pre { background: #101c19; color: #d3e2da; border-radius: 6px; overflow: auto; padding: 1rem; max-height: 22rem; font-size: .78rem; }
+footer { font-size: .8rem; padding: 1rem 0; }
